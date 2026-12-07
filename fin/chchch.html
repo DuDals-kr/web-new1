@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>체스 플레이해보기!</title>
+    <style>
+        /* 전체 다크 테마 배경 및 중앙 정렬 */
+        body {
+            background-color: #181a1d;
+            color: #f1f5f9;
+            font-family: 'Malgun Gothic', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        /* 상단 전광판 영역 (turnsigngogo + mainsigngogo) */
+        .sign-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 426px;
+            background-color: #23272c;
+            border: 1px solid #3f4650;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+
+        #turn-info {
+            width: 90px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            color: #38bdf8;
+        }
+
+        #main-sign {
+            width: 300px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 15px;
+            font-weight: bold;
+            line-height: 1.35;
+        }
+
+        /* 잡힌 기물 표시 바 */
+        .captured-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 426px;
+            min-height: 34px;
+            background-color: #202429;
+            border: 1px solid #323842;
+            border-radius: 6px;
+            padding: 4px 10px;
+            margin: 6px 0;
+            box-sizing: border-box;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .captured-label {
+            font-weight: bold;
+            color: #cbd5e1;
+            white-space: nowrap;
+            margin-right: 8px;
+        }
+
+        .captured-pieces {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px;
+            font-size: 20px;
+            line-height: 1.1;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+            min-height: 24px;
+        }
+
+        /* 좌표 라벨 + 8x8 체스판 래퍼 */
+        .board-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .board-main-row {
+            display: flex;
+            align-items: center;
+        }
+
+        .rank-labels {
+            display: grid;
+            grid-template-rows: repeat(8, 50px);
+            align-items: center;
+            justify-items: center;
+            width: 22px;
+            margin-right: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #94a3b8;
+        }
+
+        .file-labels {
+            display: grid;
+            grid-template-columns: repeat(8, 50px);
+            gap: 3px;
+            margin-left: 32px;
+            margin-top: 5px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        /* 8x8 체스판 그리드 (ipy.GridBox 재현) */
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 50px);
+            gap: 3px;
+            padding: 6px;
+            background-color: #1f2226;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+        }
+
+        /* 각 칸 버튼 (.chess-btn 재현) */
+        .chess-btn {
+            width: 47px;
+            height: 47px;
+            font-size: 28px;
+            line-height: 1;
+            padding: 0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+            transition: transform 0.05s ease, filter 0.1s ease;
+        }
+
+        .chess-btn:hover {
+            filter: brightness(1.12);
+        }
+
+        .chess-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 하단 멀티버튼 영역 (multibtngogo 재현) */
+        .mbtn-box {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 14px;
+        }
+
+        .multi-btn {
+            width: 82px;
+            height: 46px;
+            font-size: 15px;
+            font-weight: bold;
+            color: #f8fafc;
+            background-color: #333942;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .multi-btn:hover {
+            background-color: #475569;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 상단 상태 표시줄 -->
+    <div class="sign-bar">
+        <div id="turn-info">백의 턴</div>
+        <div id="main-sign">게임을 시작합니다!</div>
+    </div>
+
+    <!-- 흑이 잡은 기물 (백 기물 목록) -->
+    <div class="captured-bar">
+        <span class="captured-label">흑이 잡은 기물</span>
+        <div class="captured-pieces" id="captured-by-black"></div>
+    </div>
+
+    <!-- 좌표 라벨 + 8x8 체스판 -->
+    <div class="board-wrapper">
+        <div class="board-main-row">
+            <div class="rank-labels" id="rank-labels"></div>
+            <div id="game-board"></div>
+        </div>
+        <div class="file-labels" id="file-labels"></div>
+    </div>
+
+    <!-- 백이 잡은 기물 (흑 기물 목록) -->
+    <div class="captured-bar">
+        <span class="captured-label">백이 잡은 기물</span>
+        <div class="captured-pieces" id="captured-by-white"></div>
+    </div>
+
+    <!-- 하단 다목적 버튼 (기권, 무승부, 취소, 초기화 / 프로모션 시 퀸, 룩, 비숍, 나이트) -->
+    <div class="mbtn-box" id="mbtn-box"></div>
+
+    <script>
+        // ==========================================
+        // 1. 유용한 함수들과 전역 변수 초기화
+        // ==========================================
+        let iscatable_wa = true, iscatable_wh = true, iscatable_ba = true, iscatable_bh = true;
+
+        const b_line = [1, 2, 3, 4, 5, 6, 7, 8];
+        const b_file = ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+        const board_coordinates = [];
+        for (const file of b_file) {
+            for (const line of b_line) {
+                board_coordinates.push(`${file}${line}`);
+            }
+        }
+
+        let board_state = {};
+        const PIECE_EMOJIS = {
+            'empty': ' ',
+            // 백기물
+            'wp': '♟', 'wn': '♞', 'wb': '♝', 'wr': '♜', 'wq': '♛', 'wk': '♚',
+            // 흑기물
+            'bp': '♙', 'bn': '♘', 'bb': '♗', 'br': '♖', 'bq': '♕', 'bk': '♔'
+        };
+
+        // 기물 가치 순서 (잡힌 기물 정렬용)
+        const PIECE_ORDER = { 'q': 1, 'r': 2, 'b': 3, 'n': 4, 'p': 5 };
+
+        const DEFAULT_GAME_STATE = {
+            GAMEOVER: false,
+            current_turn: 'white',
+            anp_idx: 'no',
+            is_promoting: 'no',
+            is_checking: false,
+            current_turn_state: 0,
+            king_coord_w: 'e1',
+            king_coord_b: 'e8',
+            last_move: [],
+            now_possible_moves: [],
+            selected_coord: null
+        };
+
+        let game_state = { ...DEFAULT_GAME_STATE };
+        let captured_pieces = { white: [], black: [] }; // white: 백이 잡은 흑기물, black: 흑이 잡은 백기물
+        let pmlist = [];
+        const boardbtn = {};
+        const mbtns = {};
+
+        function render_captured() {
+            const whiteBox = document.getElementById('captured-by-white');
+            const blackBox = document.getElementById('captured-by-black');
+
+            const sortPieces = (list) => [...list].sort((a, b) => (PIECE_ORDER[a[1]] || 9) - (PIECE_ORDER[b[1]] || 9));
+
+            const wSorted = sortPieces(captured_pieces.white);
+            const bSorted = sortPieces(captured_pieces.black);
+
+            whiteBox.innerHTML = wSorted.length
+                ? wSorted.map(p => `<span>${PIECE_EMOJIS[p]}</span>`).join('')
+                : '<span style="font-size:12px; color:#64748b;">없음</span>';
+
+            blackBox.innerHTML = bSorted.length
+                ? bSorted.map(p => `<span>${PIECE_EMOJIS[p]}</span>`).join('')
+                : '<span style="font-size:12px; color:#64748b;">없음</span>';
+        }
+
+        function record_captured(captured_piece_code, attacker_turn) {
+            if (!captured_piece_code || captured_piece_code === 'empty') return;
+            captured_pieces[attacker_turn].push(captured_piece_code);
+            render_captured();
+        }
+
+        function render_coordinates() {
+            const rankEl = document.getElementById('rank-labels');
+            const fileEl = document.getElementById('file-labels');
+
+            // 8랭크 -> 1랭크
+            rankEl.innerHTML = [8, 7, 6, 5, 4, 3, 2, 1]
+                .map(r => `<div>${r}</div>`)
+                .join('');
+
+            // a파일 -> h파일
+            fileEl.innerHTML = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+                .map(f => `<div>${f}</div>`)
+                .join('');
+        }
+
+        function get_initial_board_state() {
+            const initial = {};
+            initial['a1'] = 'wr'; initial['b1'] = 'wn'; initial['c1'] = 'wb';
+            initial['d1'] = 'wq'; initial['e1'] = 'wk'; initial['f1'] = 'wb';
+            initial['g1'] = 'wn'; initial['h1'] = 'wr';
+
+            for (const file_char of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+                initial[`${file_char}2`] = 'wp';
+                initial[`${file_char}7`] = 'bp';
+            }
+
+            initial['a8'] = 'br'; initial['b8'] = 'bn'; initial['c8'] = 'bb';
+            initial['d8'] = 'bq'; initial['e8'] = 'bk'; initial['f8'] = 'bb';
+            initial['g8'] = 'bn'; initial['h8'] = 'br';
+
+            for (const coord of board_coordinates) {
+                if (!(coord in initial)) {
+                    initial[coord] = 'empty';
+                }
+            }
+            return initial;
+        }
+
+        function coord_to_indices(coord) {
+            const file_idx = coord.charCodeAt(0) - 'a'.charCodeAt(0);
+            const rank_idx = parseInt(coord[1], 10) - 1;
+            return [file_idx, rank_idx];
+        }
+
+        function indices_to_coord(file_idx, rank_idx) {
+            if (!(file_idx >= 0 && file_idx < 8 && rank_idx >= 0 && rank_idx < 8)) {
+                return null;
+            }
+            const file_char = String.fromCharCode('a'.charCodeAt(0) + file_idx);
+            const rank_char = String(rank_idx + 1);
+            return `${file_char}${rank_char}`;
+        }
+
+        function is_light_cell(coord) {
+            const [x, y] = coord_to_indices(coord);
+            return (x + y) % 2 === 1;
+        }
+
+        function isenemy(current_turn) {
+            return { 'white': 'b', 'black': 'w' }[current_turn];
+        }
+
+        function recolor(coord, color) {
+            if (typeof coord === 'string' && coord in boardbtn) {
+                boardbtn[coord].style.backgroundColor = color;
+            }
+        }
+
+        function GAME_RESET() {
+            iscatable_wa = true; iscatable_wh = true; iscatable_ba = true; iscatable_bh = true;
+            game_state = {
+                ...DEFAULT_GAME_STATE,
+                last_move: [],
+                now_possible_moves: []
+            };
+            captured_pieces = { white: [], black: [] };
+            render_captured();
+            turn_switch(true);
+            set_mbtn(false);
+            display_color(board_coordinates, 0);
+            speech('게임을 다시 시작합니다!<br>움직일 기물을 선택하세요!');
+
+            board_state = get_initial_board_state();
+            for (const c of board_coordinates) {
+                set_piece(c);
+            }
+        }
+
+        // ==========================================
+        // 2. 각 버튼 생성 함수
+        // ==========================================
+        function boardbtngogo() {
+            const game_board = document.getElementById('game-board');
+            game_board.innerHTML = '';
+
+            // 8랭크 -> 1랭크, a파일 -> h파일 순으로 정렬
+            const sorted_coords = [...board_coordinates].sort((a, b) => {
+                const rankDiff = parseInt(b[1], 10) - parseInt(a[1], 10);
+                if (rankDiff !== 0) return rankDiff;
+                return a[0].localeCompare(b[0]);
+            });
+
+            for (const coord of sorted_coords) {
+                const piece = board_state[coord];
+                const emoji = piece !== 'empty' ? PIECE_EMOJIS[piece] : '';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'chess-btn';
+                btn.textContent = emoji;
+                btn.style.backgroundColor = is_light_cell(coord) ? '#707880' : '#2D3135';
+                btn.dataset.coord = coord;
+                btn.addEventListener('click', () => btn_btn(coord));
+
+                game_board.appendChild(btn);
+                boardbtn[coord] = btn;
+            }
+        }
+
+        function multibtngogo() {
+            const mbtn_box = document.getElementById('mbtn-box');
+            mbtn_box.innerHTML = '';
+            const t = { 1: '기권', 2: '무승부', 3: '취소', 4: '초기화' };
+
+            for (let num = 1; num <= 4; num++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'multi-btn';
+                btn.textContent = t[num];
+                btn.addEventListener('click', () => mbtn_mbtn(num));
+                mbtn_box.appendChild(btn);
+                mbtns[num] = btn;
+            }
+        }
+
+        // ==========================================
+        // 3. 각 기물의 행마 단순 정의 함수
+        // ==========================================
+        function get_possible_moves_pawn(coord, b_state, current_turn) {
+            const possible_moves = [];
+            const direction = { 'white': 1, 'black': -1 }[current_turn];
+            const [file_idx, rank_idx] = coord_to_indices(coord);
+
+            const next_coord = indices_to_coord(file_idx, rank_idx + direction);
+            if (next_coord && b_state[next_coord] === 'empty') {
+                possible_moves.push(next_coord);
+                if ((rank_idx === 1 && current_turn === 'white') || (rank_idx === 6 && current_turn === 'black')) {
+                    const double_coord = indices_to_coord(file_idx, rank_idx + 2 * direction);
+                    if (double_coord && b_state[double_coord] === 'empty') {
+                        possible_moves.push(double_coord);
+                    }
+                }
+            }
+
+            for (const diag of [-1, 1]) {
+                const atk_coord = indices_to_coord(file_idx + diag, rank_idx + direction);
+                if (atk_coord && b_state[atk_coord] !== 'empty' && b_state[atk_coord][0] === isenemy(current_turn)) {
+                    possible_moves.push(atk_coord);
+                }
+            }
+
+            if (game_state.anp_idx !== 'no') {
+                for (const diag of [-1, 1]) {
+                    const targetRank = current_turn === 'white' ? 4 : 3;
+                    if (file_idx === game_state.anp_idx + diag && rank_idx === targetRank) {
+                        const atk_coord = indices_to_coord(game_state.anp_idx, rank_idx + direction);
+                        if (atk_coord) possible_moves.push(atk_coord);
+                    }
+                }
+            }
+            return possible_moves;
+        }
+
+        function get_possible_moves_knight(coord, b_state, current_turn) {
+            const possible_moves = [];
+            const directions = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+            const [file_idx, rank_idx] = coord_to_indices(coord);
+
+            for (const [df, dr] of directions) {
+                const atk_coord = indices_to_coord(file_idx + df, rank_idx + dr);
+                if (atk_coord && (b_state[atk_coord] === 'empty' || b_state[atk_coord][0] === isenemy(current_turn))) {
+                    possible_moves.push(atk_coord);
+                }
+            }
+            return possible_moves;
+        }
+
+        function get_possible_moves_bishop(coord, b_state, current_turn) {
+            const possible_moves = [];
+            const [file_idx, rank_idx] = coord_to_indices(coord);
+            const directions = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+            for (const [df, dr] of directions) {
+                for (let x = 1; x < 8; x++) {
+                    const atk_coord = indices_to_coord(file_idx + x * df, rank_idx + x * dr);
+                    if (!atk_coord) break;
+                    if (b_state[atk_coord] === 'empty') {
+                        possible_moves.push(atk_coord);
+                    } else if (b_state[atk_coord][0] === isenemy(current_turn)) {
+                        possible_moves.push(atk_coord);
+                        break;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            return possible_moves;
+        }
+
+        function get_possible_moves_rook(coord, b_state, current_turn) {
+            const possible_moves = [];
+            const [file_idx, rank_idx] = coord_to_indices(coord);
+            const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+            for (const [df, dr] of directions) {
+                for (let x = 1; x < 8; x++) {
+                    const atk_coord = indices_to_coord(file_idx + x * df, rank_idx + x * dr);
+                    if (!atk_coord) break;
+                    if (b_state[atk_coord] === 'empty') {
+                        possible_moves.push(atk_coord);
+                    } else if (b_state[atk_coord][0] === isenemy(current_turn)) {
+                        possible_moves.push(atk_coord);
+                        break;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            return possible_moves;
+        }
+
+        function get_possible_moves_queen(coord, b_state, current_turn) {
+            return [
+                ...get_possible_moves_bishop(coord, b_state, current_turn),
+                ...get_possible_moves_rook(coord, b_state, current_turn)
+            ];
+        }
+
+        function get_possible_moves_king(coord, b_state, current_turn, illegal_moves = null) {
+            const possible_moves = [];
+            const [file_idx, rank_idx] = coord_to_indices(coord);
+
+            for (const df of [-1, 0, 1]) {
+                for (const dr of [-1, 0, 1]) {
+                    if (df === 0 && dr === 0) continue;
+                    const atk_coord = indices_to_coord(file_idx + df, rank_idx + dr);
+                    if (atk_coord && (b_state[atk_coord] === 'empty' || b_state[atk_coord][0] === isenemy(current_turn))) {
+                        possible_moves.push(atk_coord);
+                    }
+                }
+            }
+
+            if (iscatable_ba || iscatable_bh || iscatable_wa || iscatable_wh) {
+                if (illegal_moves === null) {
+                    illegal_moves = danger_field_check(b_state, current_turn);
+                }
+                if (current_turn === 'white') {
+                    if (iscatable_wa && b_state['b1'] === 'empty') {
+                        if (['e1', 'd1', 'c1'].every(wa => !illegal_moves.includes(wa) && (wa === 'e1' || b_state[wa] === 'empty'))) {
+                            possible_moves.push('c1');
+                        }
+                    }
+                    if (iscatable_wh) {
+                        if (['e1', 'f1', 'g1'].every(wh => !illegal_moves.includes(wh) && (wh === 'e1' || b_state[wh] === 'empty'))) {
+                            possible_moves.push('g1');
+                        }
+                    }
+                }
+                if (current_turn === 'black') {
+                    if (iscatable_ba && b_state['b8'] === 'empty') {
+                        if (['e8', 'd8', 'c8'].every(ba => !illegal_moves.includes(ba) && (ba === 'e8' || b_state[ba] === 'empty'))) {
+                            possible_moves.push('c8');
+                        }
+                    }
+                    if (iscatable_bh) {
+                        if (['e8', 'f8', 'g8'].every(bh => !illegal_moves.includes(bh) && (bh === 'e8' || b_state[bh] === 'empty'))) {
+                            possible_moves.push('g8');
+                        }
+                    }
+                }
+            }
+            return possible_moves;
+        }
+
+        function get_possible_moves(coord, b_state, current_turn, illegal_moves = null) {
+            const piece = b_state[coord] || 'empty';
+            if (piece === 'empty') return [];
+            const p_type = piece[1];
+            if (p_type === 'p') return get_possible_moves_pawn(coord, b_state, current_turn);
+            if (p_type === 'n') return get_possible_moves_knight(coord, b_state, current_turn);
+            if (p_type === 'b') return get_possible_moves_bishop(coord, b_state, current_turn);
+            if (p_type === 'r') return get_possible_moves_rook(coord, b_state, current_turn);
+            if (p_type === 'q') return get_possible_moves_queen(coord, b_state, current_turn);
+            if (p_type === 'k') return get_possible_moves_king(coord, b_state, current_turn, illegal_moves);
+            return [];
+        }
+
+        // ==========================================
+        // 4. 행마 특수 규칙 - 핀, 킹의 자살 수
+        // ==========================================
+        function danger_field_check(b_state, current_turn) {
+            const impossible_moves = new Set();
+            for (const coord of board_coordinates) {
+                if (b_state[coord][0] !== isenemy(current_turn)) continue;
+                const piece = b_state[coord];
+                const p_type = piece[1];
+
+                if (p_type === 'p') {
+                    const [file_idx, rank_idx] = coord_to_indices(coord);
+                    const direction = { 'w': 1, 'b': -1 }[piece[0]];
+                    for (const diag of [-1, 1]) {
+                        const atk_coord = indices_to_coord(file_idx + diag, rank_idx + direction);
+                        if (atk_coord) impossible_moves.add(atk_coord);
+                    }
+                } else if (p_type === 'k') {
+                    const [i, ii, iii, iiii] = [iscatable_wa, iscatable_wh, iscatable_ba, iscatable_bh];
+                    iscatable_wa = false; iscatable_wh = false; iscatable_ba = false; iscatable_bh = false;
+                    const atk_moves = get_possible_moves_king(coord, b_state, current_turn);
+                    atk_moves.forEach(m => impossible_moves.add(m));
+                    [iscatable_wa, iscatable_wh, iscatable_ba, iscatable_bh] = [i, ii, iii, iiii];
+                } else {
+                    const atk_moves = get_possible_moves(coord, b_state, current_turn);
+                    atk_moves.forEach(m => impossible_moves.add(m));
+                }
+            }
+            return Array.from(impossible_moves);
+        }
+
+        function get_possible_moves_without_pin(coord, b_state, current_turn) {
+            const test_state = { ...b_state };
+            if (game_state.is_checking) {
+                test_state[game_state.is_checking[0]] = 'empty';
+            }
+            const p_type = b_state[coord][1];
+
+            if (p_type !== 'k') {
+                test_state[coord] = 'empty';
+                const pin1_idx = safety_guarantee(test_state, current_turn);
+
+                if (pin1_idx === true) {
+                    if (p_type === 'p' && game_state.anp_idx !== 'no' && coord[1] === (current_turn === 'white' ? '5' : '4')) {
+                        const anp_enemy_p_coord = indices_to_coord(game_state.anp_idx, current_turn === 'white' ? 4 : 3);
+                        test_state[anp_enemy_p_coord] = 'empty';
+                        if (!safety_guarantee(test_state, current_turn)) {
+                            const forbidden_anp = indices_to_coord(game_state.anp_idx, current_turn === 'white' ? 5 : 2);
+                            return get_possible_moves(coord, b_state, current_turn).filter(m => m !== forbidden_anp);
+                        }
+                    }
+                    return get_possible_moves(coord, b_state, current_turn);
+                }
+
+                if (pin1_idx === false) {
+                    if (p_type === 'n') return [];
+
+                    if (p_type === 'p') {
+                        const [df, dr] = coord_to_indices(coord);
+                        const direction = { 'white': 1, 'black': -1 }[current_turn];
+
+                        const targetRank = current_turn === 'white' ? 4 : 3;
+                        if (game_state.anp_idx !== 'no' && dr === targetRank && [-1, 1].some(a => df === game_state.anp_idx + a)) {
+                            const anped_coord = indices_to_coord(game_state.anp_idx, current_turn === 'white' ? 5 : 2);
+                            test_state[anped_coord] = current_turn[0] + 'p';
+                            if (safety_guarantee(test_state, current_turn)) return [anped_coord];
+                            test_state[anped_coord] = 'empty';
+                        }
+
+                        for (const i of [-1, 0, 1]) {
+                            const may_good_p_move = indices_to_coord(df + i, dr + direction);
+                            if (may_good_p_move === null) continue;
+                            const prev_val = test_state[may_good_p_move];
+                            test_state[may_good_p_move] = current_turn[0] + 'p';
+                            if (!safety_guarantee(test_state, current_turn)) {
+                                test_state[may_good_p_move] = prev_val;
+                                continue;
+                            }
+                            test_state[may_good_p_move] = prev_val;
+
+                            if (i === 0) {
+                                if (b_state[may_good_p_move] === 'empty') {
+                                    const going = [may_good_p_move];
+                                    if ((dr === 1 && current_turn === 'white') || (dr === 6 && current_turn === 'black')) {
+                                        const double_coord = indices_to_coord(df, dr + 2 * direction);
+                                        if (b_state[double_coord] === 'empty') {
+                                            going.push(double_coord);
+                                        }
+                                    }
+                                    return going;
+                                } else {
+                                    continue;
+                                }
+                            } else if (b_state[may_good_p_move][0] === isenemy(current_turn)) {
+                                return [may_good_p_move];
+                            }
+                        }
+                        return [];
+                    } else {
+                        const [need_tests, isit] = safety_test_list(coord, test_state, current_turn, p_type);
+                        if (need_tests.length === 0) return [];
+
+                        const unsafe_moves = [];
+                        const unsafe_dire = [];
+                        for (let idx = 0; idx < need_tests.length; idx++) {
+                            const cod = need_tests[idx];
+                            const ii = isit[idx];
+                            const origin_state = test_state[cod];
+                            test_state[cod] = current_turn[0] + 'p';
+                            if (!safety_guarantee(test_state, current_turn)) {
+                                unsafe_moves.push(cod);
+                                unsafe_dire.push(ii);
+                            }
+                            test_state[cod] = origin_state;
+                        }
+
+                        const expanded_unsafe = new Set(unsafe_moves_with_pin(unsafe_moves, unsafe_dire));
+                        const unchecked_moves = get_possible_moves(coord, b_state, current_turn);
+                        return unchecked_moves.filter(m => !expanded_unsafe.has(m));
+                    }
+                }
+            }
+            return [];
+        }
+
+        function get_possible_moves_without_illegal(coord, b_state, current_turn) {
+            const p = b_state[coord];
+            if (p[1] === 'k') {
+                const test_state = { ...b_state };
+                test_state[game_state[`king_coord_${current_turn[0]}`]] = 'empty';
+                const illegal_moves = danger_field_check(test_state, current_turn);
+                const unchecked_moves = get_possible_moves_king(coord, b_state, current_turn, illegal_moves);
+                const illegalSet = new Set(illegal_moves);
+                return unchecked_moves.filter(m => !illegalSet.has(m));
+            }
+            return [];
+        }
+
+        function safety_guarantee(test_state, current_turn) {
+            const king_coord = game_state[`king_coord_${current_turn[0]}`];
+            const r_q_never_here = get_possible_moves_rook(king_coord, test_state, current_turn);
+            if (r_q_never_here.some(r => r in test_state && [isenemy(current_turn) + 'r', isenemy(current_turn) + 'q'].includes(test_state[r]))) {
+                return false;
+            }
+            const b_q_never_here = get_possible_moves_bishop(king_coord, test_state, current_turn);
+            if (b_q_never_here.some(b => b in test_state && [isenemy(current_turn) + 'b', isenemy(current_turn) + 'q'].includes(test_state[b]))) {
+                return false;
+            }
+            return true;
+        }
+
+        function safety_test_list(coord, test_state, current_turn, p_type) {
+            const [test_file_idx, test_rank_idx] = coord_to_indices(coord);
+            const test_list = [];
+            let direction = [[1, 1], [-1, 1], [1, 0], [0, 1]];
+            const isit = [];
+            if (p_type === 'r') direction = direction.slice(2);
+            else if (p_type === 'b') direction = direction.slice(0, 2);
+
+            for (const [df, dr] of direction) {
+                const testing_coord = indices_to_coord(test_file_idx + df, test_rank_idx + dr);
+                if (testing_coord === null || test_state[testing_coord][0] === current_turn[0]) {
+                    const testing_reverse_coord = indices_to_coord(test_file_idx - df, test_rank_idx - dr);
+                    if (testing_reverse_coord === null || test_state[testing_reverse_coord][0] === current_turn[0]) {
+                        continue;
+                    } else {
+                        test_list.push(testing_reverse_coord);
+                        isit.push([df, dr]);
+                    }
+                } else {
+                    test_list.push(testing_coord);
+                    isit.push([df, dr]);
+                }
+            }
+            return [test_list, isit];
+        }
+
+        function unsafe_moves_with_pin(unsafe_moves, unsafe_dire) {
+            const unsafe_all_cells = [];
+            for (let idx = 0; idx < unsafe_moves.length; idx++) {
+                const uns = unsafe_moves[idx];
+                const [df, dr] = unsafe_dire[idx];
+                const [base_file, base_rank] = coord_to_indices(uns);
+                for (let x = -7; x <= 7; x++) {
+                    const c = indices_to_coord(base_file + x * df, base_rank + x * dr);
+                    if (c) unsafe_all_cells.push(c);
+                }
+            }
+            return unsafe_all_cells;
+        }
+
+        // ==========================================
+        // 5. 행마 특수규칙 - 체크 중인 상황
+        // ==========================================
+        function whos_checking(b_state, current_turn, target_coord) {
+            const attacker_coords = [];
+            const enemy_king_color = current_turn === 'white' ? 'black' : 'white';
+            const enemy_king_coord = game_state[`king_coord_${isenemy(current_turn)}`];
+            const p_type = b_state[target_coord][1];
+            const [king_f_idx, king_r_idx] = coord_to_indices(enemy_king_coord);
+
+            if (p_type === 'n') {
+                const n_here = get_possible_moves_knight(enemy_king_coord, b_state, enemy_king_color);
+                for (const n of n_here) {
+                    if (n in b_state && b_state[n] === current_turn[0] + 'n') attacker_coords.push(n);
+                }
+            }
+            if (p_type === 'p') {
+                const direction = { 'white': -1, 'black': 1 }[current_turn];
+                for (const x of [-1, 1]) {
+                    const p = indices_to_coord(king_f_idx + x, king_r_idx + direction);
+                    if (p && p in b_state && b_state[p] === current_turn[0] + 'p') attacker_coords.push(p);
+                }
+            }
+            const r_q_here = get_possible_moves_rook(enemy_king_coord, b_state, enemy_king_color);
+            for (const r of r_q_here) {
+                if (attacker_coords.length > 1) break;
+                if (r in b_state && [current_turn[0] + 'r', current_turn[0] + 'q'].includes(b_state[r])) {
+                    attacker_coords.push(r);
+                }
+            }
+            if (attacker_coords.length < 2) {
+                const b_q_here = get_possible_moves_bishop(enemy_king_coord, b_state, enemy_king_color);
+                for (const b of b_q_here) {
+                    if (attacker_coords.length > 1) break;
+                    if (b in b_state && [current_turn[0] + 'b', current_turn[0] + 'q'].includes(b_state[b])) {
+                        attacker_coords.push(b);
+                    }
+                }
+            }
+            return attacker_coords.length > 0 ? attacker_coords : false;
+        }
+
+        function get_possible_moves_when_check(coord, b_state, current_turn) {
+            const p_type = b_state[coord][1];
+            if (game_state.is_checking.length > 1) {
+                if (p_type === 'k') {
+                    return get_possible_moves_without_illegal(coord, b_state, current_turn);
+                }
+                return [];
+            } else {
+                if (p_type === 'k') {
+                    return get_possible_moves_without_illegal(coord, b_state, current_turn);
+                }
+                const atk_type = b_state[game_state.is_checking[0]][1];
+                let king_safe_coord = [];
+                if (['p', 'n'].includes(atk_type)) {
+                    king_safe_coord.push(game_state.is_checking[0]);
+                }
+                if (['r', 'b', 'q'].includes(atk_type)) {
+                    king_safe_coord = get_blockable_coords(current_turn, game_state.is_checking);
+                }
+                const unsafe_moves_with_check = get_possible_moves_without_pin(coord, b_state, current_turn);
+                const safeSet = new Set(king_safe_coord);
+                return unsafe_moves_with_check.filter(m => safeSet.has(m));
+            }
+        }
+
+        function get_blockable_coords(current_turn, is_checking) {
+            const blockable_coords = [];
+            const [kf, kr] = coord_to_indices(game_state[`king_coord_${current_turn[0]}`]);
+            const [af, ar] = coord_to_indices(is_checking[0]);
+            const df = af === kf ? 0 : (kf > af ? -1 : 1);
+            const dr = ar === kr ? 0 : (kr > ar ? -1 : 1);
+
+            for (let x = 1; x < 8; x++) {
+                const blocking = indices_to_coord(kf + df * x, kr + dr * x);
+                blockable_coords.push(blocking);
+                if (blocking === is_checking[0]) break;
+            }
+            return blockable_coords;
+        }
+
+        // ==========================================
+        // 6. 버튼 함수를 돕는 도구함수들
+        // ==========================================
+        function display_color(coord_list, mod = 0) {
+            if (!coord_list) return;
+            if (typeof coord_list === 'string') {
+                coord_list = [coord_list];
+            }
+            if (mod === 0) {
+                for (const coord of coord_list) {
+                    const color = is_light_cell(coord) ? '#707880' : '#2D3135';
+                    recolor(coord, color);
+                }
+            } else if (mod === 1) {
+                const color = coord_list.length === 1 ? '#9ECE3B' : '#83B82A';
+                for (const coord of coord_list) {
+                    recolor(coord, color);
+                }
+            } else if (mod === 2) {
+                for (const coord of coord_list) {
+                    const color = is_light_cell(coord) ? '#E85A75' : '#c93856';
+                    recolor(coord, color);
+                }
+            }
+        }
+
+        function speech(text) {
+            document.getElementById('main-sign').innerHTML = text;
+        }
+
+        function turn_switch(reset_trigger = false) {
+            if (reset_trigger) {
+                game_state.current_turn = 'white';
+            } else {
+                game_state.current_turn = game_state.current_turn === 'white' ? 'black' : 'white';
+            }
+            const turn_text_map = { 'white': '백의 턴', 'black': '흑의 턴' };
+            document.getElementById('turn-info').textContent = turn_text_map[game_state.current_turn];
+        }
+
+        function move_piece(selected_coord, target_coord) {
+            board_state[target_coord] = board_state[selected_coord];
+            boardbtn[target_coord].textContent = PIECE_EMOJIS[board_state[target_coord]];
+            board_state[selected_coord] = 'empty';
+            boardbtn[selected_coord].textContent = '';
+        }
+
+        function set_piece(coord) {
+            const p = board_state[coord];
+            boardbtn[coord].textContent = p === 'empty' ? '' : PIECE_EMOJIS[p];
+        }
+
+        function is_game_over(b_state, current_turn) {
+            const enemy_piece_list = [];
+            const enemy_color = current_turn === 'white' ? 'black' : 'white';
+            for (const coord of board_coordinates) {
+                if (b_state[coord][0] === isenemy(current_turn)) {
+                    enemy_piece_list.push(coord);
+                }
+            }
+            if (game_state.is_checking) {
+                for (const coord of enemy_piece_list) {
+                    const moves = get_possible_moves_when_check(coord, b_state, enemy_color);
+                    if (moves.length > 0) return false;
+                }
+                return 'win';
+            } else {
+                for (const coord of enemy_piece_list) {
+                    if (b_state[coord][1] === 'k') {
+                        const moves = get_possible_moves_without_illegal(coord, b_state, enemy_color);
+                        if (moves.length > 0) return false;
+                    } else {
+                        const moves = get_possible_moves_without_pin(coord, b_state, enemy_color);
+                        if (moves.length > 0) return false;
+                    }
+                }
+                return 'draw';
+            }
+        }
+
+        // ==========================================
+        // 7. 메인 체스판 버튼 핸들러
+        // ==========================================
+        function btn_btn(coord) {
+            if (game_state.GAMEOVER !== false) {
+                const over_texts = ['끝!', '종료!', '종로!', '청량리!'];
+                speech(over_texts[Math.floor(Math.random() * over_texts.length)]);
+                return;
+            }
+            if (game_state.is_promoting !== 'no') {
+                speech('먼저 프로모션을 완료하세요!!');
+                return;
+            }
+
+            if (game_state.current_turn_state === 0) {
+                const selected_coord = coord;
+                if (board_state[selected_coord][0] === game_state.current_turn[0]) {
+                    let possible_moves;
+                    if (game_state.is_checking) {
+                        possible_moves = get_possible_moves_when_check(selected_coord, board_state, game_state.current_turn);
+                    } else {
+                        possible_moves = get_possible_moves_without_pin(selected_coord, board_state, game_state.current_turn);
+                        if (board_state[selected_coord][1] === 'k') {
+                            possible_moves = get_possible_moves_without_illegal(selected_coord, board_state, game_state.current_turn);
+                        }
+                    }
+
+                    if (possible_moves.length > 0) {
+                        speech('선택한 기물이 이동할 좌표를 선택하세요');
+                        display_color(selected_coord, 1);
+                        display_color(possible_moves, 2);
+                        game_state.current_turn_state = 1;
+                        game_state.selected_coord = selected_coord;
+                        game_state.now_possible_moves = possible_moves;
+                        return;
+                    } else {
+                        speech('이 기물은 이동할 수 있는 곳이 없습니다.<br>다시 선택하세요!');
+                        return;
+                    }
+                } else {
+                    if (board_state[selected_coord] === 'empty') {
+                        speech('그 칸에는 아무것도 없습니다.<br>다시 선택하세요!');
+                        return;
+                    } else if (board_state[selected_coord][0] === isenemy(game_state.current_turn)) {
+                        speech('그 기물은 적의 기물입니다.<br>욕심내지 마십시오!');
+                        return;
+                    }
+                }
+            }
+            else if (game_state.current_turn_state === 1) {
+                const target_coord = coord;
+
+                if (target_coord === game_state.selected_coord) {
+                    speech('기물 선택을 취소하셨습니다.<br>다시 선택하세요!');
+                    display_color([game_state.selected_coord, ...game_state.now_possible_moves], 0);
+                    display_color(game_state.last_move, 1);
+                    game_state.current_turn_state = 0;
+                    game_state.selected_coord = null;
+                    game_state.now_possible_moves = [];
+                    return;
+                } else if (board_state[target_coord][0] === game_state.current_turn[0]) {
+                    display_color([game_state.selected_coord, ...game_state.now_possible_moves], 0);
+                    display_color(game_state.last_move, 1);
+                    game_state.current_turn_state = 0;
+                    game_state.selected_coord = null;
+                    game_state.now_possible_moves = [];
+                    btn_btn(coord);
+                    return;
+                } else if (!game_state.now_possible_moves.includes(target_coord)) {
+                    speech('잘못된 칸으로 이동하려합니다.<br>이동할 좌표를 다시 선택하세요!');
+                    return;
+                } else {
+                    const target_original = board_state[target_coord];
+                    if (target_original !== 'empty') {
+                        record_captured(target_original, game_state.current_turn);
+                    }
+
+                    move_piece(game_state.selected_coord, target_coord);
+                    display_color(game_state.now_possible_moves, 0);
+                    const last_move = [game_state.selected_coord, target_coord];
+
+                    game_state.anp_idx = 'no';
+                    const p_type = board_state[target_coord][1];
+                    const [moved_f, moved_r] = coord_to_indices(target_coord);
+                    const [sel_f, sel_r] = coord_to_indices(game_state.selected_coord);
+
+                    if (p_type === 'p' && [0, 7].includes(moved_r)) {
+                        game_state.is_promoting = target_coord;
+                        speech('프로모션!<br>폰이 프로모션할 기물을 선택하세요,');
+                        set_mbtn(true);
+                        pmlist = last_move;
+                        return;
+                    }
+
+                    if (p_type === 'p' && Math.abs(sel_r - moved_r) === 2) {
+                        game_state.anp_idx = moved_f;
+                    }
+
+                    if (p_type === 'p' && target_original === 'empty' && sel_f !== moved_f) {
+                        const anped_coord = indices_to_coord(moved_f, sel_r);
+                        const anped_piece = board_state[anped_coord];
+                        if (anped_piece !== 'empty') {
+                            record_captured(anped_piece, game_state.current_turn);
+                        }
+                        board_state[anped_coord] = 'empty';
+                        boardbtn[anped_coord].textContent = '';
+                    }
+
+                    const canCastle = game_state.current_turn === 'white' ? (iscatable_wa || iscatable_wh) : (iscatable_ba || iscatable_bh);
+                    if (p_type === 'k' && canCastle) {
+                        if (target_coord === 'g1') move_piece('h1', 'f1');
+                        else if (target_coord === 'c1') move_piece('a1', 'd1');
+                        else if (target_coord === 'g8') move_piece('h8', 'f8');
+                        else if (target_coord === 'c8') move_piece('a8', 'd8');
+                    }
+
+                    if ([game_state.selected_coord, target_coord].includes('a1')) iscatable_wa = false;
+                    else if ([game_state.selected_coord, target_coord].includes('h1')) iscatable_wh = false;
+                    else if ([game_state.selected_coord, target_coord].includes('a8')) iscatable_ba = false;
+                    else if ([game_state.selected_coord, target_coord].includes('h8')) iscatable_bh = false;
+                    else if (game_state.selected_coord === 'e1') { iscatable_wa = false; iscatable_wh = false; }
+                    else if (game_state.selected_coord === 'e8') { iscatable_ba = false; iscatable_bh = false; }
+
+                    if (p_type === 'k') {
+                        game_state[`king_coord_${game_state.current_turn[0]}`] = target_coord;
+                    }
+
+                    finish_turn_sequence(last_move, target_coord);
+                }
+            }
+        }
+
+        function finish_turn_sequence(last_move, target_coord) {
+            display_color(game_state.last_move, 0);
+            display_color(last_move, 1);
+            game_state.current_turn_state = 0;
+            game_state.selected_coord = null;
+            game_state.now_possible_moves = [];
+            game_state.last_move = last_move;
+
+            const check = whos_checking(board_state, game_state.current_turn, target_coord);
+            game_state.is_checking = check;
+            const is_over = is_game_over(board_state, game_state.current_turn);
+
+            if (is_over === false) {
+                if (check) {
+                    speech('체크! 이동할 기물을 선택하세요!');
+                    display_color(check, 2);
+                } else {
+                    game_state.is_checking = false;
+                    speech('이동할 기물을 선택하세요!');
+                }
+                turn_switch();
+            } else if (is_over === 'win') {
+                game_state.GAMEOVER = game_state.current_turn;
+                speech(`체크메이트! ${game_state.current_turn}의 승리!`);
+            } else if (is_over === 'draw') {
+                game_state.GAMEOVER = 'draw';
+                speech('스테일 메이트! 무승부!');
+            }
+        }
+
+        // ==========================================
+        // 8. 멀티버튼 핸들러
+        // ==========================================
+        function mbtn_mbtn(r) {
+            if (game_state.GAMEOVER !== false) {
+                if (r === 4) {
+                    GAME_RESET();
+                    return;
+                } else {
+                    const over_texts = ['끝!', '종료!', '종로!', '청량리!'];
+                    speech(over_texts[Math.floor(Math.random() * over_texts.length)]);
+                    return;
+                }
+            } else if (game_state.is_promoting !== 'no') {
+                const target_coord = game_state.is_promoting;
+                const promos = { 1: 'q', 2: 'r', 3: 'b', 4: 'n' };
+                board_state[target_coord] = game_state.current_turn[0] + promos[r];
+                set_piece(target_coord);
+                set_mbtn(false);
+                game_state.is_promoting = 'no';
+
+                finish_turn_sequence(pmlist, target_coord);
+                return;
+            } else {
+                if (r === 1) {
+                    const enemy_color = game_state.current_turn === 'white' ? 'black' : 'white';
+                    game_state.GAMEOVER = enemy_color;
+                    speech(`${game_state.current_turn} 플레이어가 항복합니다!`);
+                    return;
+                } else if (r === 2) {
+                    game_state.GAMEOVER = 'draw';
+                    speech('양 측 유저들이 무승부를 선언합니다!');
+                    return;
+                } else if (r === 3) {
+                    if (game_state.current_turn_state === 0) {
+                        speech('취소할 게 없습니다!');
+                        return;
+                    } else {
+                        speech('기물 선택을 취소하셨습니다.<br>다시 선택하세요!');
+                        display_color([game_state.selected_coord, ...game_state.now_possible_moves], 0);
+                        display_color(game_state.last_move, 1);
+                        game_state.current_turn_state = 0;
+                        game_state.selected_coord = null;
+                        game_state.now_possible_moves = [];
+                        return;
+                    }
+                } else if (r === 4) {
+                    if (game_state.GAMEOVER !== false) {
+                        GAME_RESET();
+                        return;
+                    } else {
+                        speech('항복 버튼은 왼쪽에 있습니다!<br>게임판을 엎지 마세요!');
+                        return;
+                    }
+                }
+            }
+        }
+
+        function set_mbtn(trigger = false) {
+            const t = { 1: '기권', 2: '무승부', 3: '취소', 4: '초기화' };
+            const tt = { 1: '퀸', 2: '룩', 3: '비숍', 4: '나이트' };
+            for (let r = 1; r <= 4; r++) {
+                mbtns[r].textContent = trigger ? tt[r] : t[r];
+            }
+        }
+
+        // ==========================================
+        // 9. 게임 초기화 및 실행
+        // ==========================================
+        board_state = get_initial_board_state();
+        render_coordinates();
+        boardbtngogo();
+        multibtngogo();
+        render_captured();
+    </script>
+</body>
+</html>
