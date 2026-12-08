@@ -1,0 +1,230 @@
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #16181c;
+    color: #f1f5f9;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-wrapper {
+    width: 100%;
+    max-width: 420px;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+/* 상단 브랜드 헤더 */
+.auth-header {
+    text-align: center;
+    margin-bottom: 22px;
+}
+
+.brand-link {
+    text-decoration: none;
+    color: inherit;
+    display: inline-block;
+}
+
+.brand-link h1 {
+    margin: 0;
+    font-size: 26px;
+    color: #f8fafc;
+    transition: color 0.15s ease;
+}
+
+.brand-link:hover h1 {
+    color: #9ece3b;
+}
+
+.brand-link p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+/* 메인 카드 */
+.auth-card {
+    background-color: #1e2228;
+    border: 1px solid #353b47;
+    border-radius: 14px;
+    padding: 28px 26px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* 로그인 / 회원가입 전환 탭 */
+.tab-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background-color: #15181c;
+    padding: 5px;
+    border-radius: 9px;
+    margin-bottom: 20px;
+}
+
+.tab-btn {
+    padding: 10px 0;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: #94a3b8;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+    background-color: #2b313b;
+    color: #f8fafc;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* 안내 메시지 박스 */
+.status-msg {
+    display: none;
+    padding: 10px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 16px;
+    line-height: 1.4;
+}
+
+.status-msg.error {
+    display: block;
+    background-color: rgba(232, 90, 117, 0.15);
+    border: 1px solid #e85a75;
+    color: #fda4af;
+}
+
+.status-msg.success {
+    display: block;
+    background-color: rgba(158, 206, 59, 0.15);
+    border: 1px solid #9ece3b;
+    color: #d9f99d;
+}
+
+/* 입력 폼 스타일 */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.auth-form.hidden {
+    display: none;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.input-group label {
+    font-size: 13px;
+    font-weight: bold;
+    color: #cbd5e1;
+}
+
+.input-group input {
+    height: 42px;
+    padding: 0 13px;
+    background-color: #15181c;
+    border: 1px solid #3c4350;
+    border-radius: 7px;
+    color: #f8fafc;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.input-group input:focus {
+    border-color: #9ece3b;
+}
+
+.submit-btn {
+    margin-top: 6px;
+    height: 46px;
+    border: none;
+    border-radius: 8px;
+    background-color: #9ece3b;
+    color: #14171a;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.08s ease;
+}
+
+.submit-btn:hover {
+    background-color: #b0df4e;
+}
+
+.submit-btn:active {
+    transform: scale(0.98);
+}
+
+.submit-btn.signup-color {
+    background-color: #38bdf8;
+    color: #0f172a;
+}
+
+.submit-btn.signup-color:hover {
+    background-color: #67cefa;
+}
+
+.helper-hint {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: center;
+}
+
+.helper-hint strong {
+    color: #cbd5e1;
+}
+
+/* 카드 하단 유틸리티 영역 */
+.card-footer-actions {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #303642;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.back-link {
+    color: #94a3b8;
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.15s ease;
+}
+
+.back-link:hover {
+    color: #f8fafc;
+}
+
+.export-btn {
+    background-color: #262b33;
+    border: 1px solid #424a57;
+    color: #cbd5e1;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.export-btn:hover {
+    background-color: #333a45;
+    border-color: #9ece3b;
+    color: #f8fafc;
+}

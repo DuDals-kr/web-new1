@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주문 및 결제 - DuDals의 체스 공방</title>
+    <link rel="stylesheet" href="order.css">
+</head>
+<body>
+
+    <div class="order-wrapper">
+        <!-- 상단 브랜드 헤더 -->
+        <header class="order-header">
+            <a href="index.html" class="brand-link">
+                <h1>DuDals의 체스 공방</h1>
+                <p id="page-subtitle">상품 주문 및 결제</p>
+            </a>
+            <a href="index.html" class="back-btn">← 공방 메인으로</a>
+        </header>
+
+        <main class="order-container">
+            <!-- 1. 주문 상품 요약 및 수량 조절 카드 -->
+            <section class="order-card">
+                <h2>주문 상품 정보</h2>
+
+                <div class="product-row">
+                    <div class="product-thumb">
+                        <img src="aa.png" alt="On-the-way 체스보드" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="thumb-fallback">♚</div>
+                    </div>
+
+                    <div class="product-info">
+                        <h3>On-the-way 체스보드</h3>
+                        <p class="product-spec">280mm 접이식 HIPS 보드 · 천연 목재 자석 기물 34개 구성</p>
+                        <p class="unit-price">개당 <strong>29,900원</strong></p>
+                    </div>
+
+                    <div class="qty-control">
+                        <button type="button" id="qty-minus" class="qty-btn" aria-label="수량 감소">−</button>
+                        <input type="number" id="qty-input" value="1" min="1" max="99" readonly>
+                        <button type="button" id="qty-plus" class="qty-btn" aria-label="수량 증가">+</button>
+                    </div>
+                </div>
+
+                <div class="price-summary">
+                    <div class="summary-line">
+                        <span>상품 금액</span>
+                        <span id="subtotal-price">29,900원</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>배송비 (공방 오픈 기념 무료배송)</span>
+                        <span class="free-shipping">0원</span>
+                    </div>
+                    <div class="summary-line total">
+                        <span>최종 결제 금액</span>
+                        <strong id="total-price">29,900원</strong>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 배송지 및 결제 수단 입력 폼 -->
+            <section class="order-card">
+                <h2>배송지 및 결제 정보</h2>
+
+                <form id="checkout-form" class="checkout-form">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="buyer-name">수령인 이름</label>
+                            <input type="text" id="buyer-name" placeholder="받는 분 성함" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="buyer-phone">연락처</label>
+                            <input type="tel" id="buyer-phone" placeholder="010-0000-0000" required>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="buyer-address">배송지 주소</label>
+                        <input type="text" id="buyer-address" placeholder="도로명 주소 및 상세 주소를 입력하세요" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="delivery-memo">배송 요청사항 (선택)</label>
+                        <input type="text" id="delivery-memo" placeholder="예: 문 앞에 놓아주세요">
+                    </div>
+
+                    <div class="input-group">
+                        <label>결제 수단</label>
+                        <div class="payment-options">
+                            <label class="pay-option">
+                                <input type="radio" name="payment" value="신용/체크카드" checked>
+                                <span>신용/체크카드</span>
+                            </label>
+                            <label class="pay-option">
+                                <input type="radio" name="payment" value="간편결제 (카카오/네이버페이)">
+                                <span>간편결제</span>
+                            </label>
+                            <label class="pay-option">
+                                <input type="radio" name="payment" value="무통장입금">
+                                <span>무통장입금</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" id="clear-cart-btn" class="secondary-btn">장바구니 비우기</button>
+                        <button type="submit" class="pay-submit-btn">결제 완료하기</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <!-- 주문 완료 모달 팝업 -->
+    <div id="complete-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-icon">♟</div>
+            <h2>주문이 완료되었습니다!</h2>
+            <p id="complete-summary" class="complete-detail"></p>
+            <p class="complete-sub">주문 내역은 메인 화면의 [마이페이지]에서 다시 확인하실 수 있습니다.</p>
+            <a href="index.html" class="modal-home-btn">공방 메인으로 돌아가기</a>
+        </div>
+    </div>
+
+    <script src="order.js"></script>
+</body>
+</html>

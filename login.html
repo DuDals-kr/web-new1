@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로그인 / 회원가입 - DuDals의 체스 공방</title>
+    <link rel="stylesheet" href="login.css">
+</head>
+<body>
+
+    <div class="auth-wrapper">
+        <!-- 상단 공방 로고 (클릭 시 메인 이동) -->
+        <header class="auth-header">
+            <a href="index.html" class="brand-link">
+                <h1>DuDals의 체스 공방</h1>
+                <p>회원 전용 공방 서비스</p>
+            </a>
+        </header>
+
+        <!-- 로그인 / 회원가입 전환 카드 -->
+        <main class="auth-card">
+            <div class="tab-group">
+                <button type="button" class="tab-btn active" id="tab-login">로그인</button>
+                <button type="button" class="tab-btn" id="tab-signup">회원가입</button>
+            </div>
+
+            <!-- 상태 안내 메시지 영역 -->
+            <div id="status-msg" class="status-msg"></div>
+
+            <!-- 1. 로그인 폼 -->
+            <form id="login-form" class="auth-form">
+                <div class="input-group">
+                    <label for="login-id">아이디</label>
+                    <input type="text" id="login-id" placeholder="아이디를 입력하세요" required>
+                </div>
+                <div class="input-group">
+                    <label for="login-pw">비밀번호</label>
+                    <input type="password" id="login-pw" placeholder="비밀번호를 입력하세요" required>
+                </div>
+                <button type="submit" class="submit-btn">로그인하기</button>
+                <p class="helper-hint">※ 테스트용 기본 계정: <strong>dudal</strong> / <strong>1234</strong></p>
+            </form>
+
+            <!-- 2. 회원가입 폼 -->
+            <form id="signup-form" class="auth-form hidden">
+                <div class="input-group">
+                    <label for="signup-name">닉네임 (표시 이름)</label>
+                    <input type="text" id="signup-name" placeholder="예: 체스마스터" required>
+                </div>
+                <div class="input-group">
+                    <label for="signup-id">아이디</label>
+                    <input type="text" id="signup-id" placeholder="사용할 아이디 입력" required>
+                </div>
+                <div class="input-group">
+                    <label for="signup-pw">비밀번호</label>
+                    <input type="password" id="signup-pw" placeholder="비밀번호 입력" required>
+                </div>
+                <div class="input-group">
+                    <label for="signup-pw-confirm">비밀번호 확인</label>
+                    <input type="password" id="signup-pw-confirm" placeholder="비밀번호 다시 입력" required>
+                </div>
+                <button type="submit" class="submit-btn signup-color">회원가입 완료</button>
+            </form>
+
+            <!-- 하단 부가 메뉴 (메인 복귀 & 로컬 회원정보 TXT 내보내기) -->
+            <div class="card-footer-actions">
+                <a href="index.html" class="back-link">← 공방 메인으로 돌아가기</a>
+            </div>
+        </main>
+    </div>
+
+    <script src="login.js"></script>
+</body>
+</html>
